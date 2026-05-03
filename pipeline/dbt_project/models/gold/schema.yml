@@ -1,0 +1,96 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "Customer dimension with derived age_band"
+    columns:
+      - name: customer_sk
+        description: "Surrogate key"
+        tests: [unique, not_null]
+      - name: customer_id
+        description: "Natural key from customers.csv"
+        tests: [unique, not_null]
+      - name: gender
+        tests:
+          - accepted_values:
+              values: "{{ var('valid_genders') }}"
+      - name: province
+        tests:
+          - not_null
+          - accepted_values:
+              values: "{{ var('sa_provinces') }}"
+      - name: kyc_status
+        tests:
+          - accepted_values:
+              values: "{{ var('valid_kyc_statuses') }}"
+      - name: age_band
+        tests:
+          - accepted_values:
+              values: "{{ var('age_bands') | map(attribute='label') | list }}"
+
+  - name: dim_accounts
+    description: "Account dimension; customer_ref renamed to customer_id"
+    columns:
+      - name: account_sk
+        tests: [unique, not_null]
+      - name: account_id
+        tests: [unique, not_null]
+      - name: customer_id
+        description: "FK to dim_customers — drives Validation Query 2"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_id
+      - name: account_type
+        tests:
+          - accepted_values:
+              values: "{{ var('valid_account_types') }}"
+      - name: account_status
+        tests:
+          - accepted_values:
+              values: "{{ var('valid_account_statuses') }}"
+      - name: product_tier
+        tests:
+          - accepted_values:
+              values: "{{ var('valid_product_tiers') }}"
+
+  - name: fact_transactions
+    description: "Transaction fact table with resolved surrogate FKs"
+    columns:
+      - name: transaction_sk
+        tests: [unique, not_null]
+      - name: transaction_id
+        tests: [unique, not_null]
+      - name: account_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_accounts')
+              field: account_sk
+      - name: customer_sk
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_customers')
+              field: customer_sk
+      - name: transaction_type
+        tests:
+          - not_null
+          - accepted_values:
+              values: "{{ var('valid_transaction_types') }}"
+      - name: currency
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["{{ var('target_currency') }}"]
+      - name: channel
+        tests:
+          - accepted_values:
+              values: "{{ var('valid_channels') }}"
+      - name: dq_flag
+        tests:
+          - accepted_values:
+              values: "{{ var('valid_dq_codes') }}"
+              config:
+                where: "dq_flag IS NOT NULL"

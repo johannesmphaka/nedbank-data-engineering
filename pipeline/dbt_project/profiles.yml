@@ -1,0 +1,7 @@
+nedbank_de:
+  target: prod
+  outputs:
+    prod:
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', '/data/output/dbt_warehouse.duckdb') }}"
+      threads: 2

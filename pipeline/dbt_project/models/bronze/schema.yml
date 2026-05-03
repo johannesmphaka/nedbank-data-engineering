@@ -1,0 +1,16 @@
+version: 2
+
+# Bronze tests are intentionally lightweight: Bronze is the raw landing layer,
+# so it MUST tolerate the quality issues injected in Stage 2 (null account_id,
+# duplicate transactions, mixed date formats). Strict checks belong in Silver,
+# where the pipeline has applied its DQ rules.
+
+models:
+  - name: bronze_customers
+    description: "Raw customers.csv via DuckDB read_csv_auto (view); ingestion_timestamp added"
+
+  - name: bronze_accounts
+    description: "Raw accounts.csv via DuckDB read_csv_auto (view); ingestion_timestamp added"
+
+  - name: bronze_transactions
+    description: "Raw transactions.jsonl via DuckDB read_json_auto (parallel C++)"

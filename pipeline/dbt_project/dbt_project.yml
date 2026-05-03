@@ -1,0 +1,89 @@
+name: 'nedbank_de'
+version: '1.0.0'
+config-version: 2
+
+profile: 'nedbank_de'
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Project-level configuration variables (build-for-change layer)
+#
+# Everything that the spec says might change between stages — DQ rules, valid
+# enums, age bands, currency variants — lives here so models stay stable. To
+# adapt to Stage 2 (DQ injection) or Stage 3 (streaming), edit this block, not
+# the SQL.
+# ─────────────────────────────────────────────────────────────────────────────
+vars:
+  # Currency standardisation (Stage 2 introduces variants of "ZAR")
+  target_currency: "ZAR"
+  currency_variants:
+    - "ZAR"
+    - "zar"
+    - "R"
+    - "rands"
+    - "710"
+
+  # Age bands for dim_customers.age_band (label -> minimum age inclusive,
+  # ordered DESCENDING by minimum age — first match wins).
+  age_bands:
+    - { label: "65+",   min_age: 65 }
+    - { label: "56-65", min_age: 56 }
+    - { label: "46-55", min_age: 46 }
+    - { label: "36-45", min_age: 36 }
+    - { label: "26-35", min_age: 26 }
+    - { label: "18-25", min_age: 18 }
+
+  # 9 SA provinces — single source of truth used by tests AND validators
+  sa_provinces:
+    - "Eastern Cape"
+    - "Free State"
+    - "Gauteng"
+    - "KwaZulu-Natal"
+    - "Limpopo"
+    - "Mpumalanga"
+    - "North West"
+    - "Northern Cape"
+    - "Western Cape"
+
+  # Domain enums — used by accepted_values tests and may be referenced by
+  # macros for DQ flagging.
+  valid_transaction_types: ["DEBIT", "CREDIT", "FEE", "REVERSAL"]
+  valid_channels: ["POS", "APP", "ATM", "EFT", "USSD", "INTERNAL"]
+  valid_account_types: ["SAVINGS", "TRANSACTIONAL", "CREDIT"]
+  valid_account_statuses: ["ACTIVE", "DORMANT", "CLOSED", "SUSPENDED"]
+  valid_product_tiers: ["BASIC", "STANDARD", "PREMIUM"]
+  valid_kyc_statuses: ["VERIFIED", "PENDING", "FAILED"]
+  valid_genders: ["M", "F", "NB", "UNKNOWN"]
+
+  # The 6 DQ codes are an enumeration fixed by the challenge spec.
+  # No values outside this list are accepted by the scoring harness.
+  valid_dq_codes:
+    - "DUPLICATE_DEDUPED"
+    - "ORPHANED_ACCOUNT"
+    - "TYPE_MISMATCH"
+    - "DATE_FORMAT"
+    - "CURRENCY_VARIANT"
+    - "NULL_REQUIRED"
+
+models:
+  nedbank_de:
+    bronze:
+      +materialized: view
+      +schema: bronze
+      +tags: ["bronze"]
+    silver:
+      +materialized: table
+      +schema: silver
+      +tags: ["silver"]
+    gold:
+      +materialized: table
+      +schema: gold
+      +tags: ["gold"]

@@ -1,0 +1,36 @@
+# ============================================================
+# Pipeline Configuration
+#
+# Paths are absolute paths inside the Docker container. The scoring
+# system may inject this file at /data/config/pipeline_config.yaml at
+# runtime — pipeline/_runner.py reads from that path first and falls
+# back to the baked-in copy.
+# ============================================================
+
+input:
+  customers_path: /data/input/customers.csv
+  accounts_path: /data/input/accounts.csv
+  transactions_path: /data/input/transactions.jsonl
+
+output:
+  root: /data/output
+  bronze_path: /data/output/bronze
+  silver_path: /data/output/silver
+  gold_path: /data/output/gold
+  warehouse_path: /data/output/dbt_warehouse.duckdb
+  dq_report_path: /data/output/dq_report.json
+
+# Optional Stage 3 streaming paths — uncommented when streaming is active.
+# streaming:
+#   stream_input_path: /data/stream
+#   stream_gold_path: /data/output/stream_gold
+#   poll_interval_seconds: 10
+
+dq:
+  rules_path: /data/config/dq_rules.yaml   # runtime override
+  fallback_rules_path: config/dq_rules.yaml  # baked-in fallback
+
+# DuckDB engine settings — kept conservative for the 2 GB RAM cap.
+duckdb:
+  threads: 2
+  memory_limit: 1500MB

@@ -1,0 +1,10 @@
+# dbt + DuckDB adapter for the medallion transformation models.
+# Pinned to versions that work with the base image's pyarrow 14 + numpy 1.x.
+# numpy<2 is required because base image's pyarrow 14 won't accept numpy 2.x.
+numpy<2
+dbt-core==1.8.9
+dbt-duckdb==1.8.4
+
+# Delta Parquet writer — emits the _delta_log/ metadata the scoring harness
+# reads via delta_scan().
+deltalake==0.17.0

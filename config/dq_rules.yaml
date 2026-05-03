@@ -1,0 +1,47 @@
+# Data Quality Rules — externalised per Stage 2 requirement (§6).
+# The pipeline reads handling_action from this file when emitting dq_report.json.
+# Detection is implemented in macros/apply_dq_flagging.sql + safe_date_cast.sql
+# + standardise_currency.sql (referenced under detection_macro below).
+
+rules:
+  - code: DUPLICATE_DEDUPED
+    affected_table: transactions
+    detection_macro: apply_dq_flagging
+    detection_summary: "ROW_NUMBER() PARTITION BY transaction_id; rows with rn>1 are flagged"
+    handling_action: NORMALISED   # keep first occurrence, flag and drop duplicates
+    severity: low
+
+  - code: ORPHANED_ACCOUNT
+    affected_table: transactions
+    detection_macro: fact_transactions_inner_join
+    detection_summary: "INNER JOIN to dim_accounts; rows without a match are quarantined"
+    handling_action: QUARANTINED  # excluded from fact_transactions, counted in dq_report
+    severity: medium
+
+  - code: TYPE_MISMATCH
+    affected_table: transactions
+    detection_macro: apply_dq_flagging
+    detection_summary: "TRY_CAST(amount AS DECIMAL(18,2)) IS NULL"
+    handling_action: NORMALISED   # value coerced via TRY_CAST, row flagged
+    severity: low
+
+  - code: DATE_FORMAT
+    affected_tables: [transactions, accounts, customers]
+    detection_macro: safe_date_cast
+    detection_summary: "Try ISO/DD-MM-YYYY/Unix-epoch parsers in order; flag if all fail"
+    handling_action: NORMALISED   # parsed by safe_date_cast macro, row flagged
+    severity: low
+
+  - code: CURRENCY_VARIANT
+    affected_table: transactions
+    detection_macro: standardise_currency
+    detection_summary: "currency value not in canonical 'ZAR'"
+    handling_action: NORMALISED   # standardised to 'ZAR', row flagged
+    severity: low
+
+  - code: NULL_REQUIRED
+    affected_tables: [accounts, transactions]
+    detection_macro: stg_accounts_filter
+    detection_summary: "account_id IS NULL filtered at Silver; transactions with null PK flagged"
+    handling_action: REJECTED     # accounts dropped entirely; transactions flagged
+    severity: high

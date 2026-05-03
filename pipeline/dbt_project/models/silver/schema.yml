@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: "Cleaned, deduplicated customers"
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: dob
+        tests: [not_null]
+
+  - name: stg_accounts
+    description: "Cleaned, deduplicated accounts"
+    columns:
+      - name: account_id
+        tests: [unique, not_null]
+      - name: customer_ref
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_customers')
+              field: customer_id
+
+  - name: stg_transactions
+    description: "Cleaned, deduplicated transactions; nested location flattened; currency standardised"
+    columns:
+      - name: transaction_id
+        tests: [unique, not_null]
+      - name: account_id
+        tests: [not_null]
+      - name: currency
+        tests:
+          - accepted_values:
+              values: ["{{ var('target_currency') }}"]
